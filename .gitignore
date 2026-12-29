@@ -10,3 +10,6 @@
 
 # Secrets
 .env
+
+# Bin
+/services/identity/bin/
