@@ -66,6 +66,11 @@ Changing one of these needs an ADR in `docs/decisions/` first.
 - Decisions: `docs/decisions/`
 - A service: `services/<name>/AGENTS.md`
 
-## Additional
+## Personal instructions
 
-If AGENTS.local.md exists, read it for additional local working preferences.
+At the beginning of every conversation, before responding:
+ - Check whether AGENTS.local.md exists in the project root. 
+ - If it exists, read it completely. 
+ - Apply its instructions throughout the conversation.
+
+These are mandatory personal working preferences.
