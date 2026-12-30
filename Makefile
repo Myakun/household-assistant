@@ -1,4 +1,10 @@
-.PHONY: env
+.PHONY: env restart run
+
+docker-restart:
+	docker compose restart
+
+docker-run:
+	docker compose up -d
 
 # Create .env from the template (does not overwrite an existing one).
 env:
