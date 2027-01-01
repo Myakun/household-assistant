@@ -1,4 +1,4 @@
-.PHONY: env restart run
+.PHONY: docker-restart docker-run env
 
 docker-restart:
 	docker compose restart
