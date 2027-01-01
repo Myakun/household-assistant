@@ -12,16 +12,33 @@ import (
 	"time"
 
 	"github.com/Myakun/household-assistant/services/identity/internal/config"
+	"github.com/Myakun/household-assistant/services/identity/internal/infra/database"
+	"github.com/Myakun/household-assistant/services/identity/internal/infra/httpapi"
 )
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	cfg, err := config.Load()
-	if err != nil {
-		logger.Error("Failed to load config", "err", err)
+	if err := run(logger); err != nil {
+		logger.Error("service failed", "err", err)
 		os.Exit(1)
 	}
+}
+
+func run(logger *slog.Logger) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := database.NewPool(ctx, cfg.Database)
+	if err != nil {
+		return fmt.Errorf("connecting to database: %w", err)
+	}
+	defer pool.Close()
 
 	mux := http.NewServeMux()
 
@@ -30,10 +47,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("GET /readyz", httpapi.Readyz(pool, logger))
 
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.HTTPPort),
@@ -43,9 +57,6 @@ func main() {
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	serverErr := make(chan error, 1)
 	go func() {
@@ -57,8 +68,7 @@ func main() {
 
 	select {
 	case err := <-serverErr:
-		logger.Error("server failed to start", "err", err)
-		os.Exit(1)
+		return fmt.Errorf("running server: %w", err)
 	case <-ctx.Done():
 		logger.Info("shutdown signal received")
 	}
@@ -67,9 +77,10 @@ func main() {
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("graceful shutdown failed", "err", err)
-		os.Exit(1)
+		return fmt.Errorf("shutting down server: %w", err)
 	}
 
 	logger.Info("server stopped cleanly")
+
+	return nil
 }

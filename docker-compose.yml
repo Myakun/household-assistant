@@ -1,0 +1,19 @@
+services:
+  identity-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${IDENTITY_DB_NAME:?Set IDENTITY_DB_NAME in .env}
+      POSTGRES_USER: ${IDENTITY_DB_USER:?Set IDENTITY_DB_USER in .env}
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${IDENTITY_DB_PORT:?Set IDENTITY_DB_PORT in .env}:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  identity-db-data:
