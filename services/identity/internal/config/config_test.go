@@ -15,6 +15,7 @@ func setRequiredEnvVars(t *testing.T) {
 	t.Setenv(envDBName, "test_db")
 	t.Setenv(envDBUser, "test_user")
 	t.Setenv(envDBPassword, "test_password")
+	t.Setenv(envDBSSLMode, "disable")
 }
 
 func TestLoad_HTTPPort(t *testing.T) {
@@ -44,6 +45,7 @@ func TestLoad_Database(t *testing.T) {
 		Name:     "test_db",
 		User:     "test_user",
 		Password: "test_password",
+		SSLMode:  "disable",
 	}
 	if cfg.Database != want {
 		t.Errorf("Database = %+v, want %+v", cfg.Database, want)
@@ -59,6 +61,7 @@ func TestLoad_InvalidDatabase(t *testing.T) {
 		{name: "empty name", key: envDBName},
 		{name: "empty user", key: envDBUser},
 		{name: "empty password", key: envDBPassword},
+		{name: "empty SSL mode", key: envDBSSLMode},
 	}
 
 	for _, tt := range tests {
@@ -123,5 +126,33 @@ func TestLoad_InvalidPorts(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestLoad_SSLMode(t *testing.T) {
+	tests := []struct {
+		mode    string
+		wantErr bool
+	}{
+		{mode: "disable"},
+		{mode: "allow"},
+		{mode: "prefer"},
+		{mode: "require"},
+		{mode: "verify-ca"},
+		{mode: "verify-full"},
+		{mode: "true", wantErr: true},
+		{mode: "Require", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.mode, func(t *testing.T) {
+			setRequiredEnvVars(t)
+			t.Setenv(envDBSSLMode, tt.mode)
+
+			_, err := Load()
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Load() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
 	}
 }

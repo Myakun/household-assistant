@@ -3,7 +3,9 @@ package config
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
@@ -17,6 +19,7 @@ type DatabaseConfig struct {
 	Name     string
 	User     string
 	Password string
+	SSLMode  string
 }
 
 const (
@@ -25,6 +28,7 @@ const (
 	envDBName     = "IDENTITY_DB_NAME"
 	envDBUser     = "IDENTITY_DB_USER"
 	envDBPassword = "IDENTITY_DB_PASSWORD"
+	envDBSSLMode  = "IDENTITY_DB_SSLMODE"
 	envHTTPPort   = "IDENTITY_APP_HTTP_PORT"
 )
 
@@ -71,6 +75,10 @@ func loadDatabase() (DatabaseConfig, error) {
 		return DatabaseConfig{}, err
 	}
 
+	if db.SSLMode, err = getEnv(envDBSSLMode); err != nil {
+		return DatabaseConfig{}, err
+	}
+
 	return db, nil
 }
 
@@ -102,12 +110,25 @@ func (cfg Config) validate() error {
 		return err
 	}
 
-	return validatePort(envDBPort, cfg.Database.Port)
+	if err := validatePort(envDBPort, cfg.Database.Port); err != nil {
+		return err
+	}
+
+	return validateSSLMode(envDBSSLMode, cfg.Database.SSLMode)
 }
 
 func validatePort(key string, port int) error {
 	if port < 1 || port > 65535 {
 		return fmt.Errorf("%s must be between 1 and 65535, got: %d", key, port)
+	}
+
+	return nil
+}
+
+func validateSSLMode(key, mode string) error {
+	allowed := []string{"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}
+	if !slices.Contains(allowed, mode) {
+		return fmt.Errorf("%s must be one of %s, got: %q", key, strings.Join(allowed, ", "), mode)
 	}
 
 	return nil
