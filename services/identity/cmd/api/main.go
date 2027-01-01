@@ -13,6 +13,7 @@ import (
 
 	"github.com/Myakun/household-assistant/services/identity/internal/config"
 	"github.com/Myakun/household-assistant/services/identity/internal/infra/database"
+	"github.com/Myakun/household-assistant/services/identity/internal/infra/httpapi"
 )
 
 func main() {
@@ -46,10 +47,7 @@ func run(logger *slog.Logger) error {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("GET /readyz", httpapi.Readyz(pool, logger))
 
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.HTTPPort),
